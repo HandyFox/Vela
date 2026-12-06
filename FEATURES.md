@@ -80,8 +80,9 @@ What Vela Maps does today, one line per feature. How each one works is in [SPEC.
   UK station's last report is.
 - Street View in the app: look around, walk between panoramas, view older captures. A window
   above the place card shows the view, or a 360° button to open it when there is no picture.
-- "Show reviews" and "Load photos" turn those off. "Load reviews only when I tap" and "Load photos
-  only when I tap" defer them.
+- "Show reviews" turns reviews off. "Load reviews only when I tap" defers them.
+- Business photos are removed in this build: no photo strip, gallery, Menu photos or photos on
+  reviews. The Street View window and viewer stay.
 - "Wait for popular times" and "Load all photos and reviews" trade more Google requests for fuller
   pages.
 - "Hide adult categories" drops bars, clubs and casinos. "Hide website & external links" removes

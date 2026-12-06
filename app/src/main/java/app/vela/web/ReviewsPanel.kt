@@ -448,6 +448,7 @@ private fun buildPanelWebView(
         // photo in one review shares that caption). JavaBridge thread → post to main.
         @JavascriptInterface
         fun onReviewPhotos(json: String) {
+            if (!app.vela.ui.LoadPhotos.on.value) return
             val o = runCatching { org.json.JSONObject(json) }.getOrNull() ?: return
             val arr = o.optJSONArray("urls") ?: return
             val urls = (0 until arr.length()).map { arr.getString(it) }
@@ -570,6 +571,10 @@ private fun carveScript(dark: Boolean, fullScreen: Boolean): String {
         [role="menu"],[role="listbox"],[role="dialog"]{filter:invert(0.94) hue-rotate(180deg) !important}
         [role="menu"] img,[role="dialog"] img,[role="dialog"] video,[role="dialog"] [style*="background-image"]{filter:invert(1) hue-rotate(180deg) !important}
     """ else ""
+    // With "Load photos" off, the photos and videos attached to reviews are hidden on Google's
+    // page too (keyed the same way as the photo interceptor below), and the bridge drops a tap.
+    val noPhotosCss = if (app.vela.ui.LoadPhotos.on.value) "" else
+        "[jsaction*=\"review.openPhoto\"],.Tya61d{display:none !important;}"
     val fullJs = if (fullScreen) "true" else "false"
     // The per-language words the carve keys on (ReviewWords, with any calibration override).
     val wordsJs = org.json.JSONObject(
@@ -893,6 +898,7 @@ private fun carveScript(dark: Boolean, fullScreen: Boolean): String {
                 // link affordances (tap underline + highlight flash) — they read as broken.
                 + '[role="main"] a,[role="main"] a *,[role="main"] button,[role="main"] button *,[role="main"] a:hover,[role="main"] a:active,[role="main"] a:focus,[role="main"] button:active,[role="main"] button:focus{text-decoration:none !important;outline:none !important;}'
                 + '*{-webkit-tap-highlight-color:transparent !important;}'
+                + `$noPhotosCss`
                 + `$darkCss`;
               document.head.appendChild(st);
             }

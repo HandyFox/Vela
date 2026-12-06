@@ -338,7 +338,7 @@ during a drive or with the route chooser open.
 
 A Google listing whose replies named no Street View panorama gets one more request once the
 details are in: the nearest panorama on its street, for the thumbnail (`thumbPano`). It is
-skipped with Load photos off, with Load photos only when I tap on, and with Google off.
+skipped with Google off. The photo settings do not affect it.
 
 Both RPCs need the header `x-maps-diversion-context-bin` (`Calibration.rpcContext`, `CAE=`).
 Without it the gallery answers zero photos and the feed answers empty.
@@ -357,9 +357,9 @@ The switches that put a piece back on its page:
 - Per phone: Settings > Performance > "Load all photos and reviews" walks the whole gallery and
   reads up to 50 reviews on every tap.
 
-Settings > Places has the switches that send less: "Load reviews only when I tap", "Load photos
-only when I tap", "Show reviews" and "Load photos", and "Wait for popular times", which when
-off gives every piece a single try. The method table is in
+Settings > Places has the switches that send less: "Load reviews only when I tap", "Show
+reviews" and "Wait for popular times", which when off gives every piece a single try. This build
+never loads business photos, so it offers no photo switches. The method table is in
 [SPEC 3.7](../../SPEC.md#37-hidden-webview-scrapes). `VelaPlaceLoad` logcat lines say which
 path each piece took.
 

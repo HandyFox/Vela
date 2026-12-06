@@ -8404,7 +8404,9 @@ WebGL embed serves a stripped shell that renders black on ANGLE. Do not retry it
   (`MapViewModel.thumbPano`, once the details are in; 2026-10-18, some businesses had no
   thumbnail). Google was already asked about that listing by name, so the lookup's point tells
   it nothing new. A tapped building, a dropped pin and a saved point never trigger it.
-- With no picture to load by itself (no pano, Load photos off or on tap, or the picture failed),
+- The thumbnail and its lookup do not follow the photo settings: Street View is not a business
+  photo.
+- With no picture to load by itself (no pano, or the picture failed),
   the window still shows, as the Street View figure over "360°" on the dark fill, and a tap
   opens the viewer through `openStreetView`, the card button's lookup; nothing is requested
   before the tap (user 2026-10-18). Not for a drawn shape, and not with Google off or offline.
@@ -8412,7 +8414,10 @@ WebGL embed serves a stripped shell that renders black on ANGLE. Do not retry it
 ### 10.8 Content gating
 
 `ShowReviews` and `LoadPhotos` (`ui/PlaceContent.kt`) gate the fetch as well as the render, so
-off means no scrape traffic. `HideAdult` sets the `:core` `CategoryFilter` flag, which filters at
+off means no scrape traffic. `LoadPhotos` off also hides the photos attached to reviews, in the
+native list and on Google's full reviews page (a CSS rule on the review media buttons, and the
+panel bridge drops a photo tap). This build sets `LoadPhotos.PHOTOS_ALLOWED` to false: photos are
+always off and the switch is not offered. `HideAdult` sets the `:core` `CategoryFilter` flag, which filters at
 the `search` and `nearbyPlaces` seam on category only, never name, with multilingual keyword
 lists. It also drops the bars chip from the quick categories, which the filter would empty.
 `HideExternalLinks` hides the website pill and row, the OpenStreetMap link on the source line and

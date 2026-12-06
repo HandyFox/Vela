@@ -61,8 +61,8 @@ internal fun BoxScope.MapFloaters(state: MapUiState, vm: MapViewModel, sheet: Sh
 
 /** Google's own Street View preview of the open place, above the place card's left corner (beside
  *  the panel in landscape); a tap opens the viewer. The search reply names the view (pano id and
- *  heading), so this is the image request and nothing else, and it follows the photo settings.
- *  When no picture loads by itself (no pano named, photos off or on tap, or the picture failed),
+ *  heading), so this is the image request and nothing else. It does not follow the photo
+ *  settings. When no picture loads by itself (no pano named, or the picture failed),
  *  the same window shows the Street View figure and "360°" instead, asking for the tap, which
  *  makes the lookup the card's Street View button makes (user 2026-10-18). Nothing is requested
  *  until then. */
@@ -72,7 +72,8 @@ private fun BoxScope.StreetViewThumb(state: MapUiState, vm: MapViewModel, sheetT
     if (place.id.startsWith("shape:")) return // a drawn line or area has no one place to stand
     if (state.navigating || state.directionsOpen || state.transitNav != null || state.streetView != null || state.streetViewLoading) return
     if (app.vela.ui.GoogleFree.on.value || state.offline) return
-    val pano = place.svPanoId?.takeIf { app.vela.ui.LoadPhotos.on.value && !app.vela.ui.PhotosOnTap.on.value }
+    // Street View is not a business photo: it loads whatever the photo settings say.
+    val pano = place.svPanoId
     val cfg = LocalConfiguration.current
     val landscape = cfg.screenWidthDp > cfg.screenHeightDp
     val windowH = LocalView.current.height

@@ -60,13 +60,15 @@ internal fun ReviewAndPhotoRows(compact: Boolean = false) {
         onCheckedChange = { app.vela.ui.LiveReviews.set(context, it) },
         hint = if (compact) null else stringResource(R.string.settings_read_all_reviews_hint),
     )
-    GroupDivider()
-    ToggleRow(
-        label = stringResource(R.string.settings_load_photos),
-        checked = app.vela.ui.LoadPhotos.on.value,
-        onCheckedChange = { app.vela.ui.LoadPhotos.set(context, it) },
-        hint = if (compact) null else stringResource(R.string.settings_load_photos_hint),
-    )
+    if (app.vela.ui.LoadPhotos.PHOTOS_ALLOWED) {
+        GroupDivider()
+        ToggleRow(
+            label = stringResource(R.string.settings_load_photos),
+            checked = app.vela.ui.LoadPhotos.on.value,
+            onCheckedChange = { app.vela.ui.LoadPhotos.set(context, it) },
+            hint = if (compact) null else stringResource(R.string.settings_load_photos_hint),
+        )
+    }
     if (app.vela.ui.LoadPhotos.on.value) {
         GroupDivider()
         ToggleRow(

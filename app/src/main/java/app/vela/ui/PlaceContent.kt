@@ -26,18 +26,24 @@ object ShowReviews {
 }
 
 /**
- * Whether place pages load photos. OFF means no hero strip, no gallery, and no
- * photo fetch at all (the WebView gallery scrape is the heaviest per-place
- * request, so this is also the data-saver switch).
+ * Whether places show photos. OFF means no hero strip, no gallery, no Menu tab, no result-card
+ * strip, no update images, no photos attached to reviews (the native list and the full Google
+ * reviews page), and no photo fetch at all. The Street View preview does not follow it.
+ *
+ * This build has business photos removed: [on] is always false and the setting is not offered.
+ * Set [PHOTOS_ALLOWED] to true to bring back the "Load photos" switch.
  */
 object LoadPhotos {
-    val on = mutableStateOf(true)
+    const val PHOTOS_ALLOWED = false
+
+    val on = mutableStateOf(PHOTOS_ALLOWED)
 
     fun init(context: Context) {
-        on.value = prefs(context).getBoolean(KEY, true)
+        on.value = PHOTOS_ALLOWED && prefs(context).getBoolean(KEY, true)
     }
 
     fun set(context: Context, value: Boolean) {
+        if (!PHOTOS_ALLOWED) return
         on.value = value
         prefs(context).edit().putBoolean(KEY, value).apply()
     }

@@ -4448,12 +4448,12 @@ class MapViewModel @Inject constructor(
      * panorama on the place's street, the lookup the Street View button makes, faced at the
      * place. Only for a Google listing, which Google was already asked about by name, so its
      * point tells Google nothing new; never for a tapped building or a dropped pin. Follows the
-     * thumbnail's own gates (photos on, not on tap, Google on, online).
+     * thumbnail's own gates (Google on, online), not the photo settings.
      */
     private fun thumbPano(p: Place) {
         val sel = _state.value.selected ?: return
         if (sel.id != p.id || sel.svPanoId != null || !sel.isListing() || sel.featureId?.contains(':') != true) return
-        if (!app.vela.ui.LoadPhotos.on.value || app.vela.ui.PhotosOnTap.on.value || googleOff()) return
+        if (googleOff()) return
         viewModelScope.launch {
             val pano = runCatching { dataSource.streetView(sel.location, preferStreet = svStreet(sel)) }.getOrNull() ?: return@launch
             val yaw = LatLng(pano.lat, pano.lng).bearingTo(sel.location)

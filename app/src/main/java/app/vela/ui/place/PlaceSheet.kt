@@ -4613,8 +4613,8 @@ private fun ReviewRow(review: Review, ink: Color, dim: Color, onPhotoTap: (List<
         }
         // User-attached review photos (Google-style thumbnail strip) — tap to open the shared
         // full-screen gallery, captioned "Author · date" (the whole review's photo set, opened
-        // at the tapped index).
-        if (review.photos.isNotEmpty()) {
+        // at the tapped index). They follow "Load photos" like every other place photo.
+        if (review.photos.isNotEmpty() && app.vela.ui.LoadPhotos.on.value) {
             val caption = listOfNotNull(review.author.ifBlank { null }, review.relativeTime).joinToString(" · ").ifBlank { null }
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
