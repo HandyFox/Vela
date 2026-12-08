@@ -1,82 +1,26 @@
 name: No-photos build
 
-# Builds this fork's no-photos variant under another app's package name.
-# 1. inspect: downloads the reference APK (a Google Drive file), prints its package name, version
-#    and signing certificates to the run summary.
-# 2. build: builds the release APK with that package name and a version code above the reference
-#    APK's, then signs it with the key in the REFLECT_* secrets when they are set. Without them the
-#    APK stays debug-signed and cannot install over the reference app.
+# Builds this fork's no-photos variant as its own app, package
+# app.reflect.velamaps, and signs it with the key in the REFLECT_* secrets. Without those secrets
+# the APK stays debug-signed, which installs but cannot be updated by a properly signed build.
 
 on:
   push:
     branches: [no-photos]
   workflow_dispatch:
     inputs:
-      drive_id:
-        description: Google Drive file id of the reference APK
+      package:
+        description: Package name
         required: false
 
 permissions:
   contents: read
 
 env:
-  DRIVE_ID: ${{ inputs.drive_id || '1b_eDXPY2xIotYbxa4S8QCOBW_TzosdmI' }}
+  PKG: ${{ inputs.package || 'app.reflect.velamaps' }}
 
 jobs:
-  inspect:
-    runs-on: ubuntu-latest
-    outputs:
-      package: ${{ steps.info.outputs.package }}
-      code: ${{ steps.info.outputs.code }}
-    steps:
-      - name: Download the reference APK
-        run: |
-          mkdir -p "$RUNNER_TEMP/ref"
-          curl -fsSL -o "$RUNNER_TEMP/ref/ref.apk" \
-            "https://drive.usercontent.google.com/download?id=${DRIVE_ID}&export=download&confirm=t"
-          ls -l "$RUNNER_TEMP/ref/ref.apk"
-          if ! unzip -tq "$RUNNER_TEMP/ref/ref.apk" >/dev/null 2>&1; then
-            echo "::error::The download is not an APK. Is the Drive file shared as 'Anyone with the link'?"
-            head -c 400 "$RUNNER_TEMP/ref/ref.apk"; exit 1
-          fi
-
-      - name: Read package name, version and signature
-        id: info
-        run: |
-          bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          apk="$RUNNER_TEMP/ref/ref.apk"
-          badging=$("$bt/aapt2" dump badging "$apk" 2>/dev/null || "$bt/aapt" dump badging "$apk")
-          line=$(printf '%s\n' "$badging" | sed -n 1p)
-          pkg=$(printf '%s' "$line" | sed -n "s/.*package: name='\([^']*\)'.*/\1/p")
-          code=$(printf '%s' "$line" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
-          name=$(printf '%s' "$line" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
-          label=$(printf '%s\n' "$badging" | sed -n "s/^application-label:'\(.*\)'$/\1/p" | sed -n 1p)
-          sdk=$(printf '%s\n' "$badging" | sed -n "s/^targetSdkVersion:'\(.*\)'$/\1/p")
-          certs=$("$bt/apksigner" verify --verbose --print-certs "$apk" 2>&1 || true)
-          echo "package=$pkg" >> "$GITHUB_OUTPUT"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          {
-            echo "## Reference APK"
-            echo
-            echo "| Field | Value |"
-            echo "| --- | --- |"
-            echo "| Package name | \`$pkg\` |"
-            echo "| App label | $label |"
-            echo "| Version | $name (code $code) |"
-            echo "| Target SDK | $sdk |"
-            echo
-            echo "### Signature (apksigner verify)"
-            echo
-            echo '```'
-            printf '%s\n' "$certs" | grep -v '^WARNING: META-INF' | head -40
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          printf '%s\n' "$line"
-          printf '%s\n' "$certs" | grep -v '^WARNING: META-INF' | head -40
-          test -n "$pkg"
-
   build:
-    needs: inspect
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -117,30 +61,25 @@ jobs:
           test "$(stat -c%s app/libs/sherpa-onnx-1.13.3.aar)" -gt 50000000
 
       - name: Build release APK
-        env:
-          PKG: ${{ needs.inspect.outputs.package }}
-          REF_CODE: ${{ needs.inspect.outputs.code }}
         run: |
-          # A version code above the reference app's, so it installs over it as an upgrade.
-          code=$(( ${REF_CODE:-0} + 1 ))
-          [ "$code" -lt 20000 ] && code=20000
+          # Rises with every run of this workflow, so each build installs over the last.
+          code=$(( 20000 + ${{ github.run_number }} ))
           echo "Building $PKG, version code $code"
           ./gradlew :app:assembleRelease --no-daemon \
             -PappId="$PKG" -PappVersionName="0.5.${{ github.run_number }}-nophotos" -PappVersionCode="$code"
 
-      - name: Sign with the reference app's key
+      - name: Sign with the release key
         env:
           KEYSTORE_B64: ${{ secrets.REFLECT_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.REFLECT_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.REFLECT_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.REFLECT_KEY_PASSWORD }}
-          PKG: ${{ needs.inspect.outputs.package }}
         run: |
           bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           src=$(ls app/build/outputs/apk/release/*.apk | grep -v unsigned | sed -n 1p)
           [ -z "$src" ] && src=$(ls app/build/outputs/apk/release/*.apk | sed -n 1p)
           mkdir -p out
-          out="out/vela-nophotos-$PKG.apk"
+          out="out/reflect-velamaps-${{ github.run_number }}.apk"
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ref.keystore"
             keypass=env:KEYSTORE_PASSWORD
@@ -153,10 +92,10 @@ jobs:
               --key-pass "$keypass" \
               --out "$out" "$src"
             rm -f "$RUNNER_TEMP/ref.keystore"
-            echo "Signed with the REFLECT_* key."
+            echo "Signed with the release key."
           else
             cp "$src" "$out"
-            echo "::warning::No REFLECT_KEYSTORE_BASE64 secret: the APK is debug-signed and will not install over the reference app."
+            echo "::warning::No REFLECT_KEYSTORE_BASE64 secret: the APK is debug-signed."
           fi
           {
             echo "## Built APK"
@@ -170,6 +109,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: vela-nophotos
+          name: reflect-velamaps
           path: out/*.apk
           retention-days: 7
